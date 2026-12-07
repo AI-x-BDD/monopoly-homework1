@@ -10,7 +10,9 @@
 
 下載 repo 後，用瀏覽器開啟 [game/index.html](game/index.html) 就能玩。遊戲在裝置上執行，可以離線遊玩。
 
-開發時可在 repo 根目錄用 `node --test game/rules.test.js` 執行遊戲規則測試。
+數學小挑戰會在買地、付租金或抽驚喜卡時偶爾出現，每局最多三題。可以直接看答案，或在「怎麼玩」關閉。
+
+開發時可在 repo 根目錄用 `node --test game/rules.test.js game/practice.test.js` 執行測試。
 
 ## 結構說明
 

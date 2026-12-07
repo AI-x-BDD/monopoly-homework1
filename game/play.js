@@ -2,6 +2,7 @@
   'use strict';
 
   const { tiles, rounds, startingCoins, lapBonus, createGame } = window.IslandRules;
+  const { createPractice } = window.IslandPractice;
   const byId = id => document.getElementById(id);
   const board = byId('board');
   const actions = byId('actions');
@@ -24,6 +25,7 @@
   const wait = duration => new Promise(resolve => setTimeout(resolve, duration));
   const rollingFaces = [2, 5, 1, 6, 3, 4, 2];
   let game;
+  let practice;
   let mode = 'solo';
   let roster = [];
   let playerCards = [];
@@ -108,6 +110,7 @@
   function newGame(focus = false) {
     roster = mode === 'solo' ? [{ ...animals[0], name: '你' }, { ...animals[1], computer: true }] : animals.slice(0, Number(mode));
     game = createGame(undefined, roster.length);
+    practice = createPractice();
     scoreboard.style.setProperty('--players', roster.length);
     playerCards = roster.map((player, index) => {
       const card = document.createElement('div');
@@ -187,6 +190,10 @@
       return;
     }
     const detail = describe(result);
+    if (result.event.kind === 'rent') {
+      finishCoinEvent({ kind: 'rent', delta: -result.event.amount, title: player.name + '到了' + result.tile.name, detail }, focus);
+      return;
+    }
     if (player.computer && result.event.kind === 'offer') {
       const coins = game.snapshot().players[result.active].coins;
       const purchase = game.choose(coins - result.tile.price >= 2);
@@ -200,8 +207,8 @@
       if (result.event.kind === 'offer') {
         say('要買' + result.tile.name + '嗎？', detail);
         showActions([
-          ['買下來｜🪙 ' + result.tile.price, () => buyLand(true, focus)],
-          ['先不要', () => buyLand(false, focus), 'secondary'],
+          ['買下來｜🪙 ' + result.tile.price, event => buyLand(true, event.detail === 0)],
+          ['先不要', event => buyLand(false, event.detail === 0), 'secondary'],
         ], focus);
       } else {
         say(player.name + '到了' + result.tile.name, detail);
@@ -219,17 +226,52 @@
     const bonus = result.lap ? '繞圈 +' + lapBonus + ' 枚。' : '';
     const message = treasure ? '+' + card.amount + ' 枚金幣！'
       : card.amount < 0 ? '買了小點心，花了 1 枚金幣。' : '金幣不夠，下次再買吧！';
-    draw();
-    say(title, bonus + message);
-    continueTurn(focus);
+    finishCoinEvent({ kind: 'card', delta: card.amount, title, detail: bonus + message }, focus);
   }
 
   function buyLand(buy, focus) {
     const result = game.choose(buy);
     if (!result) return;
-    draw();
-    say(buy ? '買到了！' : '留著金幣吧！', buy ? result.tile.name + '是你的了。' : '你決定先不買' + result.tile.name + '。');
-    continueTurn(focus);
+    finishCoinEvent({
+      kind: 'buy',
+      delta: buy ? -result.tile.price : 0,
+      title: buy ? '買到了！' : '留著金幣吧！',
+      detail: buy ? result.tile.name + '是你的了。' : '你決定先不買' + result.tile.name + '。',
+    }, focus);
+  }
+
+  function finishCoinEvent({ kind, delta, title, detail }, focus) {
+    const state = game.snapshot();
+    const before = state.players[state.active].coins - delta;
+    const question = practice.offer({
+      kind, before, delta, round: state.round,
+      computer: roster[state.active].computer,
+      enabled: byId('practice-enabled').checked,
+    });
+    if (!question) {
+      draw(state);
+      say(title, detail);
+      continueTurn(focus);
+      return;
+    }
+
+    drawBoard(state);
+    const balance = playerCards[state.active].lastElementChild;
+    balance.textContent = '🪙 ' + before;
+    balance.setAttribute('aria-label', before + ' 枚金幣');
+    const expression = before + (delta < 0 ? ' − ' : ' + ') + Math.abs(delta);
+    const situation = { buy: '買地', rent: '付租金', card: '驚喜卡' }[kind];
+    say(expression + ' = ?', situation + '後有幾枚金幣？');
+    function reveal(value, event) {
+      draw(state);
+      const answer = expression + ' = ' + question.answer;
+      say(value === question.answer ? '答對了！' : '來看答案', answer + '。' + detail);
+      continueTurn(event.detail === 0);
+    }
+    showActions([
+      ...question.options.map(value => [String(value), event => reveal(value, event)]),
+      ['看答案', event => reveal(null, event), 'secondary'],
+    ], focus);
   }
 
   function continueTurn(focus) {
