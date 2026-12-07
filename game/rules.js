@@ -64,10 +64,7 @@
         let event = { kind: tile.kind || 'own', amount: 0 };
         phase = 'end';
         if (tile.kind === 'surprise') {
-          const prize = Math.floor(random() * 3);
-          const amount = prize === 0 ? -Math.min(1, player.coins) : prize + 1;
-          player.coins += amount;
-          event = { kind: 'surprise', amount, prize };
+          phase = 'draw';
         } else if (tile.price && owner === null) {
           if (player.coins >= tile.price) {
             phase = 'buy';
@@ -93,6 +90,15 @@
         }
         phase = 'end';
         return { bought: buy, tile };
+      },
+      drawSurprise() {
+        if (phase !== 'draw') return null;
+        const player = players[active];
+        const cardEffect = [player.coins > 0 ? -1 : 0, 2, 3];
+        const amount = cardEffect[Math.floor(random() * cardEffect.length)];
+        player.coins += amount;
+        phase = 'end';
+        return { amount };
       },
       endTurn() {
         if (phase !== 'end') return false;

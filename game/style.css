@@ -172,6 +172,11 @@ button:disabled { cursor: default; opacity: .5; }
   line-height: 1.12;
 }
 .primary:hover { background: #10483b; }
+.primary.card-back {
+  border-color: #6e437d;
+  background: repeating-linear-gradient(135deg, #77468a 0 10px, #825096 10px 20px);
+}
+.primary.card-back:hover { background: #613771; }
 .secondary, .quiet { background: #f1f7eb; border-color: #acc6ad; color: var(--ink); }
 .secondary:hover, .quiet:hover { background: #d8e7d4; }
 

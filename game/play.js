@@ -141,8 +141,6 @@
       offer: '租金 ' + tile.rent + ' 枚。',
       poor: '金幣還不夠買這塊地。',
       rent: event.amount ? '付了 ' + event.amount + ' 枚租金。' : '手上沒有金幣，這次沒付租金。',
-      surprise: event.amount > 0 ? '發現寶箱，拿到 ' + event.amount + ' 枚金幣！' :
-        event.amount < 0 ? '買了小點心，花了 1 枚金幣。' : '看見小點心，下次有金幣再買吧！',
     };
     return intro + bonus + details[event.kind];
   }
@@ -176,9 +174,19 @@
         await wait(280);
       }
     }
-    const detail = describe(result);
     reset.disabled = false;
     modeButton.disabled = false;
+    if (result.event.kind === 'surprise') {
+      if (player.computer) {
+        drawCard(result, focus);
+      } else {
+        draw();
+        say(player.name + '到了小驚喜', result.lap ? '繞圈 +' + lapBonus + ' 枚。' : '');
+        showActions([['🎁 抽驚喜卡', event => drawCard(result, event.detail === 0), 'primary card-back']], focus);
+      }
+      return;
+    }
+    const detail = describe(result);
     if (player.computer && result.event.kind === 'offer') {
       const coins = game.snapshot().players[result.active].coins;
       const purchase = game.choose(coins - result.tile.price >= 2);
@@ -200,6 +208,20 @@
         continueTurn(focus);
       }
     }
+  }
+
+  function drawCard(result, focus) {
+    const card = game.drawSurprise();
+    if (!card) return;
+    const player = roster[result.active];
+    const treasure = card.amount > 0;
+    const title = treasure ? '🪙 ' + player.name + '抽到寶箱！' : '🍪 ' + player.name + '抽到點心卡！';
+    const bonus = result.lap ? '繞圈 +' + lapBonus + ' 枚。' : '';
+    const message = treasure ? '+' + card.amount + ' 枚金幣！'
+      : card.amount < 0 ? '買了小點心，花了 1 枚金幣。' : '金幣不夠，下次再買吧！';
+    draw();
+    say(title, bonus + message);
+    continueTurn(focus);
   }
 
   function buyLand(buy, focus) {

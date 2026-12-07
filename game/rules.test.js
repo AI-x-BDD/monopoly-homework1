@@ -32,11 +32,19 @@ test('略過購地會保留金幣，另一位玩家仍能買地', () => {
   assert.equal(game.roll().event.kind, 'offer');
 });
 
-test('踏上驚喜格可以獲得寶箱獎勵', () => {
+test('踏上驚喜格後等待玩家抽卡，且卡片只結算一次', () => {
   const values = [0.4, 0.95];
   const game = createGame(() => values.shift());
   assert.equal(game.roll().event.kind, 'surprise');
+  assert.equal(game.snapshot().players[0].coins, 24);
+  assert.deepEqual(values, [0.95]);
+  assert.equal(game.endTurn(), false);
+  assert.equal(game.roll(), null);
+  assert.deepEqual(game.drawSurprise(), { amount: 3 });
   assert.equal(game.snapshot().players[0].coins, 27);
+  assert.equal(game.drawSurprise(), null);
+  assert.equal(game.snapshot().players[0].coins, 27);
+  assert.ok(game.endTurn());
 });
 
 test('走過新增區段並繞回起點時，每圈只發一次獎勵', () => {
@@ -61,6 +69,7 @@ test('兩位玩家各完成第八回合後結算並停止擲骰', () => {
       assert.equal(game.snapshot().active, player);
       assert.ok(game.roll());
       if (game.snapshot().phase === 'buy') game.choose(false);
+      if (game.snapshot().phase === 'draw') game.drawSurprise();
       assert.ok(game.endTurn());
     }
   }
@@ -80,6 +89,7 @@ for (const count of [3, 4]) {
         assert.equal(state.players[player].position, round - 1);
         assert.ok(game.roll());
         if (game.snapshot().phase === 'buy') game.choose(false);
+        if (game.snapshot().phase === 'draw') game.drawSurprise();
         assert.ok(game.endTurn());
       }
     }
