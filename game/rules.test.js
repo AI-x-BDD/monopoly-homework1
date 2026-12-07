@@ -1,0 +1,69 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { tiles, rounds, createGame } = require('./rules.js');
+
+test('環島棋盤有 24 格，兩位玩家各有 24 枚金幣', () => {
+  const state = createGame().snapshot();
+  assert.equal(tiles.length, 24);
+  assert.equal(tiles[0].kind, 'start');
+  assert.deepEqual(state.players, [{ coins: 24, position: 0 }, { coins: 24, position: 0 }]);
+});
+
+test('買地會扣款並登記所有權，下一位玩家踩到會轉付租金', () => {
+  const game = createGame(() => 0);
+  assert.equal(game.roll().event.kind, 'offer');
+  assert.equal(game.endTurn(), false);
+  game.choose(true);
+  assert.equal(game.snapshot().owners[1], 0);
+  assert.deepEqual(game.snapshot().players.map(player => player.coins), [21, 24]);
+  assert.deepEqual(game.snapshot().scores, [24, 24]);
+  game.endTurn();
+  assert.deepEqual(game.roll().event, { kind: 'rent', amount: 1 });
+  assert.deepEqual(game.snapshot().players.map(player => player.coins), [22, 23]);
+});
+
+test('略過購地會保留金幣，另一位玩家仍能買地', () => {
+  const game = createGame(() => 0);
+  game.roll();
+  game.choose(false);
+  assert.equal(game.snapshot().owners[1], null);
+  assert.equal(game.snapshot().players[0].coins, 24);
+  game.endTurn();
+  assert.equal(game.roll().event.kind, 'offer');
+});
+
+test('踏上驚喜格可以獲得寶箱獎勵', () => {
+  const values = [0.4, 0.95];
+  const game = createGame(() => values.shift());
+  assert.equal(game.roll().event.kind, 'surprise');
+  assert.equal(game.snapshot().players[0].coins, 27);
+});
+
+test('走過新增區段並繞回起點時，每圈只發一次獎勵', () => {
+  const game = createGame(() => 0.95);
+  for (const expectedPosition of [6, 12, 18, 0]) {
+    for (let player = 0; player < 2; player++) {
+      const result = game.roll();
+      assert.equal(result.to, expectedPosition);
+      assert.equal(result.lap, expectedPosition === 0);
+      if (game.snapshot().phase === 'buy') game.choose(false);
+      game.endTurn();
+    }
+  }
+  assert.deepEqual(game.snapshot().players.map(player => player.coins), [29, 29]);
+});
+
+test('兩位玩家各完成第八回合後結算並停止擲骰', () => {
+  const game = createGame(() => 0);
+  for (let round = 1; round <= rounds; round++) {
+    for (let player = 0; player < 2; player++) {
+      assert.equal(game.snapshot().round, round);
+      assert.equal(game.snapshot().active, player);
+      assert.ok(game.roll());
+      if (game.snapshot().phase === 'buy') game.choose(false);
+      assert.ok(game.endTurn());
+    }
+  }
+  assert.equal(game.snapshot().phase, 'over');
+  assert.equal(game.roll(), null);
+});

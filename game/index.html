@@ -11,37 +11,29 @@
 </head>
 <body>
   <main class="shell">
-    <header class="top">
-      <div class="brand">
-        <span class="brand-icon" aria-hidden="true">🏝️</span>
-        <div><h1>小小島主</h1><p>擲骰子，一起環島吧！</p></div>
-      </div>
-      <button class="quiet" id="help" type="button">？ 怎麼玩</button>
-    </header>
-    <div class="layout">
-      <section class="board" id="board" aria-label="環島棋盤，從右下角起點順時針前進">
-        <div class="island" aria-hidden="true">
-          <div class="island-art"><span class="sun"></span><span class="hill hill-back"></span><span class="hill hill-front"></span><span class="tree tree-left">🌴</span><span class="tree tree-right">🌴</span><span class="boat">⛵</span></div>
-          <div class="island-label"><span>小小島主</span><p>從起點出發，繞島一圈！</p></div>
-        </div>
-      </section>
-      <aside class="side" aria-label="回合與操作">
+    <section class="board" id="board" aria-label="環島棋盤，從右下角起點順時針前進">
+      <div class="island" aria-label="回合與操作">
         <div class="scoreboard">
-          <div class="player human"><span aria-hidden="true">🐰</span><div><strong>你</strong><span id="human-score"></span></div></div>
-          <div class="player computer"><span aria-hidden="true">🐻</span><div><strong>熊熊</strong><span id="bear-score"></span></div></div>
+          <div class="player human"><span>🐰 你</span><strong id="human-score"></strong></div>
+          <div class="player computer"><span>🐻 熊熊</span><strong id="bear-score"></strong></div>
         </div>
         <section class="turn" aria-label="目前回合">
-          <div class="turn-header"><span class="round" id="round"></span><div class="progress" id="progress" aria-hidden="true"></div></div>
-          <div class="dice" id="dice" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-          <div aria-live="polite" aria-atomic="true">
+          <div class="turn-header">
+            <span class="round" id="round"></span>
+            <div class="dice" id="dice" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <div class="result" aria-live="polite" aria-atomic="true">
             <h2 id="status">輪到你囉！</h2>
-            <p id="message">按下骰子，看看要走幾格。</p>
+            <p id="message"></p>
           </div>
           <div class="actions" id="actions"></div>
         </section>
-        <button class="restart" id="restart" type="button">↻ 重新開始</button>
-      </aside>
-    </div>
+        <div class="island-actions">
+          <button class="quiet" id="help" type="button">怎麼玩</button>
+          <button class="quiet" id="restart" type="button">重新開始</button>
+        </div>
+      </div>
+    </section>
   </main>
   <dialog id="instructions">
     <form method="dialog">
@@ -50,7 +42,7 @@
         <li>你是兔兔，跟熊熊輪流擲骰子。</li>
         <li>走到空地，可以用金幣買下來。</li>
         <li>走到別人的地，就付租金。金幣不夠時，付手上有的就好。</li>
-        <li>經過起點拿 3 枚金幣。踏上驚喜格會有小事件！</li>
+        <li>一開始各有 <span id="starting-coins"></span> 枚金幣。經過起點再拿 <span id="lap-bonus"></span> 枚。踏上驚喜格會有小事件！</li>
         <li>各玩 8 回合後，把金幣和土地價值加起來。總分高的獲勝！</li>
       </ol>
       <button class="primary" value="close">知道了</button>

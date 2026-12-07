@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { tiles, rounds, createGame } = window.IslandRules;
+  const { tiles, rounds, startingCoins, lapBonus, createGame } = window.IslandRules;
   const byId = id => document.getElementById(id);
   const board = byId('board');
   const actions = byId('actions');
@@ -11,15 +11,21 @@
   const names = ['你', '熊熊'];
   const playerCards = document.querySelectorAll('.player');
   const scoreLabels = [byId('human-score'), byId('bear-score')];
-  const corners = [[5, 5], [5, 1], [1, 1], [1, 5]];
+  const edgeLength = tiles.length / 4;
+  const boardSize = edgeLength + 1;
+  const corners = [[boardSize, boardSize], [boardSize, 1], [1, 1], [1, boardSize]];
   const directions = [[0, -1], [-1, 0], [0, 1], [1, 0]];
   const dicePips = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
   const pips = byId('dice').children;
   let game;
 
+  board.style.setProperty('--board-size', boardSize);
+  byId('starting-coins').textContent = startingCoins;
+  byId('lap-bonus').textContent = lapBonus;
+
   const cells = tiles.map((tile, index) => {
-    const side = Math.floor(index / 4);
-    const step = index % 4;
+    const side = Math.floor(index / edgeLength);
+    const step = index % edgeLength;
     const [row, column] = corners[side].map((value, axis) => value + directions[side][axis] * step);
     const cell = document.createElement('div');
     cell.className = 'tile ' + (tile.kind || 'land') + ' coast-' + side;
@@ -37,8 +43,10 @@
       const owner = state.owners[index];
       cell.dataset.owner = owner ?? '';
       const detail = cell.children[2];
-      detail.textContent = owner !== null ? marks[owner] + ' 的地' : tile.price ? '🪙 ' + tile.price : tile.kind === 'start' ? '+3 金幣' : '';
-      if (owner !== null) detail.setAttribute('aria-label', names[owner] + '擁有，租金 ' + tile.rent + ' 枚');
+      detail.textContent = owner !== null ? marks[owner] : tile.price ? '🪙' + tile.price : tile.kind === 'start' ? '+' + lapBonus : '';
+      const description = owner !== null ? names[owner] + '擁有，租金 ' + tile.rent + ' 枚'
+        : tile.price ? '價格 ' + tile.price + ' 枚金幣' : tile.kind === 'start' ? '經過獲得 ' + lapBonus + ' 枚金幣' : '';
+      if (description) detail.setAttribute('aria-label', description);
       else detail.removeAttribute('aria-label');
       const tokens = cell.children[3];
       tokens.replaceChildren();
@@ -56,14 +64,10 @@
 
   function draw(state = game.snapshot()) {
     drawBoard(state);
-    byId('round').textContent = '第 ' + state.round + '／' + rounds + ' 回合';
-    byId('progress').replaceChildren(...Array.from({ length: rounds }, (_, index) => {
-      const dot = document.createElement('span');
-      if (index < state.round) dot.className = 'filled';
-      return dot;
-    }));
+    byId('round').textContent = '回合 ' + state.round + '／' + rounds;
     state.players.forEach((player, index) => {
-      scoreLabels[index].textContent = '🪙 ' + player.coins + ' 枚｜總分 ' + state.scores[index];
+      scoreLabels[index].textContent = '🪙 ' + player.coins;
+      scoreLabels[index].setAttribute('aria-label', player.coins + ' 枚金幣');
       playerCards[index].classList.toggle('active', state.active === index && state.phase !== 'over');
     });
   }
@@ -94,19 +98,19 @@
     game = createGame();
     dice(0);
     draw();
-    say('輪到你囉！', '按下擲骰子，看看要走幾格。');
+    say('輪到你囉！', '');
     showActions([['🎲 擲骰子', takeTurn]], focus === true);
   }
 
   function describe(result) {
-    const { active, tile, event, lap, die } = result;
-    const intro = names[active] + '擲出 ' + die + ' 點，走到' + tile.name + '。';
-    const bonus = lap ? '經過起點，拿到 3 枚金幣。' : '';
+    const { tile, event, lap, die } = result;
+    const intro = '🎲 ' + die + ' 點。';
+    const bonus = lap ? '繞圈 +' + lapBonus + ' 枚。' : '';
     const details = {
       own: '這是自己的地。',
       start: '準備再繞一圈！',
-      rest: '在這裡休息一下。',
-      offer: '買地要 ' + tile.price + ' 枚，租金是 ' + tile.rent + ' 枚。',
+      rest: '休息一下。',
+      offer: '租金 ' + tile.rent + ' 枚。',
       poor: '金幣還不夠買這塊地。',
       rent: event.amount ? '付了 ' + event.amount + ' 枚租金。' : '手上沒有金幣，這次沒付租金。',
       surprise: event.amount > 0 ? '發現寶箱，拿到 ' + event.amount + ' 枚金幣！' :
@@ -137,9 +141,9 @@
     if (result.active === 1 && result.event.kind === 'offer') {
       const coins = game.snapshot().players[1].coins;
       const purchase = game.choose(coins - result.tile.price >= 2);
-      const movement = names[1] + '擲出 ' + result.die + ' 點，走到' + result.tile.name + '。';
+      const movement = '🎲 ' + result.die + ' 點。';
       draw();
-      say('熊熊走完囉！', movement + (result.lap ? '經過起點，拿到 3 枚金幣。' : '') +
+      say('熊熊到了' + result.tile.name, movement + (result.lap ? '繞圈 +' + lapBonus + ' 枚。' : '') +
         (purchase.bought ? '花了 ' + result.tile.price + ' 枚金幣買地。' : '這次先不買。'));
       continueTurn(focus);
     } else {
@@ -184,7 +188,7 @@
           showActions([['再玩一次', e => newGame(e.detail === 0)]], event.detail === 0);
         } else {
           dice(0);
-          say('輪到你囉！', '按下擲骰子，繼續環島。');
+          say('輪到你囉！', '');
           showActions([['🎲 擲骰子', takeTurn]], event.detail === 0);
         }
       }]], focus);

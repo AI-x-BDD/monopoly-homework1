@@ -2,6 +2,8 @@
   'use strict';
 
   const rounds = 8;
+  const startingCoins = 24;
+  const lapBonus = 5;
   const tiles = [
     { name: '起點', icon: '🚩', kind: 'start' },
     { name: '草莓園', icon: '🍓', price: 3, rent: 1 },
@@ -19,10 +21,18 @@
     { name: '魚魚池', icon: '🐟', price: 4, rent: 2 },
     { name: '果汁店', icon: '🧃', price: 5, rent: 2 },
     { name: '小驚喜', icon: '🎁', kind: 'surprise' },
+    { name: '蜂蜜站', icon: '🍯', price: 6, rent: 2 },
+    { name: '蘑菇屋', icon: '🍄', price: 5, rent: 2 },
+    { name: '竹林', icon: '🎋', kind: 'rest' },
+    { name: '星星坡', icon: '⭐', price: 7, rent: 3 },
+    { name: '小驚喜', icon: '🎁', kind: 'surprise' },
+    { name: '西瓜田', icon: '🍉', price: 5, rent: 2 },
+    { name: '彩虹橋', icon: '🌈', kind: 'rest' },
+    { name: '茶茶店', icon: '🍵', price: 6, rent: 2 },
   ];
 
   function createGame(random = Math.random) {
-    const players = [{ coins: 12, position: 0 }, { coins: 12, position: 0 }];
+    const players = [{ coins: startingCoins, position: 0 }, { coins: startingCoins, position: 0 }];
     const owners = Array(tiles.length).fill(null);
     let round = 1;
     let active = 0;
@@ -45,7 +55,7 @@
         const from = player.position;
         const lap = from + die >= tiles.length;
         player.position = (from + die) % tiles.length;
-        if (lap) player.coins += 3;
+        if (lap) player.coins += lapBonus;
         const tile = tiles[player.position];
         const owner = owners[player.position];
         let event = { kind: tile.kind || 'own', amount: 0 };
@@ -98,7 +108,7 @@
     };
   }
 
-  const rules = { tiles, rounds, createGame };
+  const rules = { tiles, rounds, startingCoins, lapBonus, createGame };
   if (typeof module === 'object' && module.exports) module.exports = rules;
   else window.IslandRules = rules;
 }());
