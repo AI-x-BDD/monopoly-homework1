@@ -67,3 +67,40 @@ test('兩位玩家各完成第八回合後結算並停止擲骰', () => {
   assert.equal(game.snapshot().phase, 'over');
   assert.equal(game.roll(), null);
 });
+
+for (const count of [3, 4]) {
+  test(count + ' 人依序換手，每輪最後一位玩完才進下一輪', () => {
+    const game = createGame(() => 0, count);
+    assert.equal(game.snapshot().players.length, count);
+    for (let round = 1; round <= rounds; round++) {
+      for (let player = 0; player < count; player++) {
+        const state = game.snapshot();
+        assert.equal(state.round, round);
+        assert.equal(state.active, player);
+        assert.equal(state.players[player].position, round - 1);
+        assert.ok(game.roll());
+        if (game.snapshot().phase === 'buy') game.choose(false);
+        assert.ok(game.endTurn());
+      }
+    }
+    assert.equal(game.snapshot().phase, 'over');
+    assert.equal(game.snapshot().scores.length, count);
+    assert.equal(game.roll(), null);
+  });
+}
+
+test('第四位玩家買地後，第一位玩家踩到會把租金付給第四位', () => {
+  const rolls = [0, 0, 0, 0.2, 0];
+  const game = createGame(() => rolls.shift(), 4);
+  for (let player = 0; player < 3; player++) {
+    game.roll();
+    game.choose(false);
+    game.endTurn();
+  }
+  assert.equal(game.roll().to, 2);
+  game.choose(true);
+  game.endTurn();
+  assert.deepEqual(game.roll().event, { kind: 'rent', amount: 2 });
+  assert.equal(game.snapshot().owners[2], 3);
+  assert.deepEqual(game.snapshot().players.map(player => player.coins), [22, 24, 24, 22]);
+});

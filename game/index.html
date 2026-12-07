@@ -13,10 +13,7 @@
   <main class="shell">
     <section class="board" id="board" aria-label="環島棋盤，從右下角起點順時針前進">
       <div class="island" aria-label="回合與操作">
-        <div class="scoreboard">
-          <div class="player human"><span>🐰 你</span><strong id="human-score"></strong></div>
-          <div class="player computer"><span>🐻 熊熊</span><strong id="bear-score"></strong></div>
-        </div>
+        <div class="scoreboard" id="scoreboard" aria-label="玩家"></div>
         <section class="turn" aria-label="目前回合">
           <div class="turn-header">
             <span class="round" id="round"></span>
@@ -29,6 +26,7 @@
           <div class="actions" id="actions"></div>
         </section>
         <div class="island-actions">
+          <button class="quiet" id="mode" type="button">換玩法</button>
           <button class="quiet" id="help" type="button">怎麼玩</button>
           <button class="quiet" id="restart" type="button">重新開始</button>
         </div>
@@ -39,13 +37,26 @@
     <form method="dialog">
       <h2>怎麼玩？</h2>
       <ol>
-        <li>你是兔兔，跟熊熊輪流擲骰子。</li>
+        <li>按「換玩法」選擇跟熊熊玩，或找 2 到 4 人在同一台裝置輪流擲骰子。</li>
         <li>走到空地，可以用金幣買下來。</li>
         <li>走到別人的地，就付租金。金幣不夠時，付手上有的就好。</li>
         <li>一開始各有 <span id="starting-coins"></span> 枚金幣。經過起點再拿 <span id="lap-bonus"></span> 枚。踏上驚喜格會有小事件！</li>
         <li>各玩 8 回合後，把金幣和土地價值加起來。總分高的獲勝！</li>
       </ol>
       <button class="primary" value="close">知道了</button>
+    </form>
+  </dialog>
+  <dialog id="mode-dialog" aria-labelledby="mode-title">
+    <form method="dialog">
+      <h2 id="mode-title">想怎麼玩？</h2>
+      <p>選好玩法後，會開始新的一局。</p>
+      <div class="mode-options">
+        <button class="primary" value="solo">🐻 跟熊熊玩</button>
+        <button class="primary" value="2">2 人對戰</button>
+        <button class="primary" value="3">3 人對戰</button>
+        <button class="primary" value="4">4 人對戰</button>
+        <button class="secondary" value="cancel" autofocus>繼續玩這一局</button>
+      </div>
     </form>
   </dialog>
   <dialog id="reset-dialog">

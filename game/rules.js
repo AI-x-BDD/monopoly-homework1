@@ -31,8 +31,11 @@
     { name: '茶茶店', icon: '🍵', price: 6, rent: 2 },
   ];
 
-  function createGame(random = Math.random) {
-    const players = [{ coins: startingCoins, position: 0 }, { coins: startingCoins, position: 0 }];
+  function createGame(random = Math.random, playerCount = 2) {
+    if (!Number.isInteger(playerCount) || playerCount < 2 || playerCount > 4) {
+      throw new RangeError('玩家人數必須是 2 到 4 人');
+    }
+    const players = Array.from({ length: playerCount }, () => ({ coins: startingCoins, position: 0 }));
     const owners = Array(tiles.length).fill(null);
     let round = 1;
     let active = 0;
@@ -93,8 +96,8 @@
       },
       endTurn() {
         if (phase !== 'end') return false;
-        if (active === 0) {
-          active = 1;
+        if (active < players.length - 1) {
+          active += 1;
           phase = 'roll';
         } else if (round === rounds) {
           phase = 'over';
